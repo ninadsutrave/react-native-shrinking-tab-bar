@@ -31,8 +31,8 @@ export const LIGHT_COLORS: ShrinkingTabBarColors = {
 };
 
 export const DEFAULT_SIZES: ShrinkingTabBarSizes = {
-  expanded: { itemWidth: 84, height: 66 },
-  collapsed: { itemWidth: 60, height: 50 },
+  expanded: { itemWidth: 84, height: 64 },
+  collapsed: { itemWidth: 60, height: 48 },
   iconSize: 24,
   labelFontSize: 12,
   labelLineHeight: 15,

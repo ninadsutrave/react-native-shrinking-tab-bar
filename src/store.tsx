@@ -1,9 +1,10 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { makeMutable, type SharedValue } from 'react-native-reanimated';
 import { DEFAULT_SCROLL_BEHAVIOR, type ScrollBehavior } from './scroll';
+import { DEFAULT_SIZES } from './theme';
 
 /** Height the expanded bar takes above the safe area, before the bar mounts. */
-export const DEFAULT_OCCUPIED_HEIGHT = 66 + 12;
+export const DEFAULT_OCCUPIED_HEIGHT = DEFAULT_SIZES.expanded.height + 12;
 
 export interface TabBarStore {
   /** Target state, flipped by scroll hooks or by `collapse()` / `expand()`. */
