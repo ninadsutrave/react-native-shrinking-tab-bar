@@ -18,9 +18,12 @@ export interface GlassOptions {
   interactive?: boolean;
   /** Blur strength on iOS before 26 and on web, 0 to 100. Default 80. */
   blurIntensity?: number;
-  /** Fill on Android, where there is no system glass. */
+  /** Fill on Android, where there is no system glass. Opaque by default. */
   fallbackColor?: string;
 }
+
+const ANDROID_FILL_LIGHT = 'rgb(250, 250, 252)';
+const ANDROID_FILL_DARK = 'rgb(38, 38, 42)';
 
 function GlassFill({
   options,
@@ -88,8 +91,9 @@ function GlassFill({
     );
   }
 
-  // Android has no system glass: a frosted fill with a light top edge reads
-  // as glass without the cost of a live blur.
+  // Android has no system glass: a flat fill with a light top edge reads as
+  // glass without the cost of a live blur. It is opaque because with no blur
+  // a see-through fill shows the text behind it sharp and faint.
   return (
     <View
       style={[
@@ -97,7 +101,7 @@ function GlassFill({
         {
           backgroundColor:
             options.fallbackColor ??
-            (dark ? 'rgba(38, 38, 42, 0.94)' : 'rgba(250, 250, 252, 0.95)'),
+            (dark ? ANDROID_FILL_DARK : ANDROID_FILL_LIGHT),
         },
       ]}
     >

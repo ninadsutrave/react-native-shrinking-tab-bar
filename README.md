@@ -256,7 +256,7 @@ It uses the best glass each platform has:
 
 - **iOS 26 and newer:** real Liquid Glass (`expo-glass-effect`).
 - **Older iOS:** the system material blur (`expo-blur`).
-- **Android:** a frosted fill with a light top edge. There's no system glass there, and a live blur costs too much for a bar that sits on every screen.
+- **Android:** a solid fill with a light top edge. There's no system glass there, and a live blur costs too much for a bar that sits on every screen. The fill is opaque so nothing behind the bar shows through; pass `fallbackColor` to change it.
 - **Web:** a real blur of what's behind, with CSS `backdrop-filter`.
 
 Options: `glass({ scheme, variant, tintColor, interactive, blurIntensity, fallbackColor })`. `scheme` is `'auto'` (follows the bar's `theme`), `'light'` or `'dark'`; `variant` is Liquid Glass's `'regular'` or `'clear'`. To change colours as well, merge with `combine(glass(), { colors: { activeTint: '#fff' } })`; passing `colors` on its own would replace glass's colours.
