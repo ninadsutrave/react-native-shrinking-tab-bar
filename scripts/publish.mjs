@@ -25,7 +25,13 @@ if (published) {
   // Build first and check the tarball: 0.2.0 went out without lib/ because
   // the build never ran. Refuse to publish anything that can't be imported.
   execFileSync('yarn', ['prepare'], { stdio: 'inherit' });
-  const [packed] = JSON.parse(run('npm', ['pack', '--dry-run', '--json', '--ignore-scripts']));
+  // npm 11 prints an array of packages, newer npm may print one object (or
+  // an object keyed by package name).
+  const out = JSON.parse(run('npm', ['pack', '--dry-run', '--json', '--ignore-scripts']));
+  const packed = Array.isArray(out) ? out[0] : out.files ? out : Object.values(out)[0];
+  if (!packed?.files) {
+    throw new Error(`Not publishing: can't read npm pack output: ${JSON.stringify(out).slice(0, 300)}`);
+  }
   const files = new Set(packed.files.map((f) => f.path));
   const required = ['lib/module/index.js', 'lib/module/glass.js', 'lib/typescript/src/index.d.ts'];
   const missing = required.filter((f) => !files.has(f));
