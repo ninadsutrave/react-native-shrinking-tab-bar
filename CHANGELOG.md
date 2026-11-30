@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The project uses [Semantic Versioning](https://semver.org/). Entries are generated from changesets; see [RELEASING.md](RELEASING.md).
 
+## 0.3.0
+
+### Minor Changes
+
+- beccde1: Default bar heights are now 64 pt expanded and 48 pt collapsed (were 66 and 50), so every default size sits on the 4 pt grid. To keep the old look, pass `sizes={{ expanded: { height: 66 }, collapsed: { height: 50 } }}`.
+
 ## 0.2.4
 
 ### Patch Changes
