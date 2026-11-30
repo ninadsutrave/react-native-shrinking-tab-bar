@@ -307,8 +307,11 @@ export function ShrinkingTabBar(props: ShrinkingTabBarProps) {
 
   // ---- screen readers: scrolling never collapses or hides the bar, so
   // someone exploring the screen by touch doesn't lose the tabs under them.
+  // Not on the web: browsers can't detect a screen reader, and React Native
+  // Web's isScreenReaderEnabled() always resolves true, which would stop the
+  // bar from ever collapsing there.
   useEffect(() => {
-    if (!keepExpandedWithScreenReader) {
+    if (!keepExpandedWithScreenReader || Platform.OS === 'web') {
       store.keepExpanded.value = false;
       return;
     }

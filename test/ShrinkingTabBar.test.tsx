@@ -7,7 +7,7 @@ import {
   renderHook,
   screen,
 } from '@testing-library/react-native';
-import { AccessibilityInfo, Text } from 'react-native';
+import { AccessibilityInfo, Platform, Text } from 'react-native';
 import {
   combine,
   presets,
@@ -413,6 +413,20 @@ describe('screen readers', () => {
     const { controls, scroll } = await mount(true, false);
     await scroll(10, 400);
     expect(controls().collapsed.value).toBe(true);
+  });
+
+  // React Native Web's isScreenReaderEnabled() always resolves true, because a
+  // browser can't tell. The bar must still collapse there.
+  it('is ignored on the web, where every browser reports a screen reader', async () => {
+    const os = Platform.OS;
+    Platform.OS = 'web';
+    try {
+      const { controls, scroll } = await mount(true);
+      await scroll(10, 400);
+      expect(controls().collapsed.value).toBe(true);
+    } finally {
+      Platform.OS = os;
+    }
   });
 });
 

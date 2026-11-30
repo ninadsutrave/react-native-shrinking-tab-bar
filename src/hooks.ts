@@ -50,15 +50,19 @@ function useBehaviorOverride(b?: Partial<ScrollBehavior>) {
  */
 export function useShrinkingTabBarScrollHandler(
   options: ScrollHookOptions = {}
-) {
+): ReturnType<typeof useNativeScrollHandler> {
+  // Platform.OS never changes while the app runs, so the same hooks run in
+  // the same order on every render.
+  const forPlatform =
+    Platform.OS === 'web' ? useWebScrollHandler : useNativeScrollHandler;
+  return forPlatform(options);
+}
+
+function useNativeScrollHandler(options: ScrollHookOptions = {}) {
   const { enabled = true, inverted = false } = options;
   const store = useTabBarStore();
   const override = useBehaviorOverride(options.behavior);
   const tracker = useSharedValue<ScrollTracker>({ lastY: 0, travel: 0 });
-  // On the web, React Native Web's scroll events don't reach Reanimated's
-  // scroll handler, and worklets run on the JS thread there anyway, so the
-  // plain listener (same state machine) is used instead.
-  const webListener = useShrinkingTabBarScrollListener(options);
   const hasOverride = Object.keys(override).length > 0;
   // Worklets copy what they capture to the UI thread, so capture only the
   // shared values, never the whole store (it holds JS functions).
@@ -98,9 +102,18 @@ export function useShrinkingTabBarScrollHandler(
       behaviorSV,
     ]
   );
-  return Platform.OS === 'web'
-    ? (webListener as unknown as typeof handler)
-    : handler;
+  return handler;
+}
+
+// On the web, React Native Web's scroll events don't reach Reanimated's
+// scroll handler, and worklets run on the JS thread there anyway, so the plain
+// listener (same state machine) is used. Reanimated's handler isn't created
+// there at all: without the Worklets plugin (Expo Snack) comparing it between
+// renders throws.
+function useWebScrollHandler(options: ScrollHookOptions = {}) {
+  return useShrinkingTabBarScrollListener(options) as unknown as ReturnType<
+    typeof useNativeScrollHandler
+  >;
 }
 
 /**

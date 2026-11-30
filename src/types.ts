@@ -143,6 +143,7 @@ export interface ShrinkingTabBarOptions {
    * While a screen reader (VoiceOver, TalkBack) is on, scrolling never
    * collapses or hides the bar, so people exploring by touch don't lose the
    * tabs. `collapse()` from `useShrinkingTabBar` still works. Default true.
+   * Has no effect on the web, where a screen reader can't be detected.
    */
   keepExpandedWithScreenReader?: boolean;
   /**
