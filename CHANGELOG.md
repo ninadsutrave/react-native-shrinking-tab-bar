@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The project uses [Semantic Versioning](https://semver.org/). Entries are generated from changesets; see [RELEASING.md](RELEASING.md).
 
+## 0.2.3
+
+### Patch Changes
+
+- 55392f6: The bar now animates in bundlers that don't run the Worklets Babel plugin on `node_modules`, such as Expo Snack and plain webpack setups on the web. Before, it stayed expanded while scrolling there, or threw "`useAnimatedStyle` was used without a dependency array" in development. Every animated hook now passes a complete dependency array.
+
 ## 0.2.2
 
 ### Patch Changes
