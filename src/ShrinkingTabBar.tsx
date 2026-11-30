@@ -290,7 +290,9 @@ export function ShrinkingTabBar(props: ShrinkingTabBarProps) {
       progress.value = animateTo(target, animation);
       if (hasCallback && previous !== null) runOnJS(notify)(collapsed);
     },
-    [collapseMode, animation, hasCallback]
+    // Lists the shared values too: without the Worklets plugin (Expo Snack,
+    // plain webpack) this array is all Reanimated knows the reaction reads.
+    [collapsedSV, progress, collapseMode, animation, hasCallback, notify]
   );
 
   // ---- expand on tab change
@@ -416,17 +418,29 @@ export function ShrinkingTabBar(props: ShrinkingTabBarProps) {
     const barC = buttonLeft ? left + h + gap + w / 2 : left + w / 2;
     const btnC = buttonLeft ? left + h / 2 : left + w + gap + h / 2;
     return { w, h, barShift: barC - barC0, btnShift: btnC - btnC0 };
-  });
+  }, [
+    progress,
+    eH,
+    cH,
+    barW,
+    barCW,
+    hasButton,
+    anchor,
+    buttonLeft,
+    gap,
+    barC0,
+    btnC0,
+  ]);
 
   const barFrame = useDerivedValue<CapsuleFrame>(() => {
     const g = groupLayout.value;
     return { w: g.w, h: g.h, tx: g.barShift, ty: (eH - g.h) / 2 };
-  });
+  }, [groupLayout, eH]);
 
   const buttonFrame = useDerivedValue<ActionButtonFrame>(() => {
     const g = groupLayout.value;
     return { s: g.h / eH, tx: g.btnShift, ty: (eH - g.h) / 2 };
-  });
+  }, [groupLayout, eH]);
 
   const inset = sizes.indicatorInset;
   const indicatorFrame = useDerivedValue<CapsuleFrame>(() => {
@@ -446,15 +460,30 @@ export function ShrinkingTabBar(props: ShrinkingTabBarProps) {
       tx: ((lo + hi) / 2 + 0.5 - n / 2) * itemW + barFrame.value.tx,
       ty: (eH - h) / 2,
     };
-  });
+  }, [
+    progress,
+    indicatorLead,
+    indicatorTrail,
+    barFrame,
+    eW,
+    cW,
+    eH,
+    cH,
+    chrome,
+    inset,
+    n,
+  ]);
 
   const indicatorBoxW = n * eW - 2 * inset;
   const indicatorBoxH = eH - chrome - 2 * inset;
   const indicatorLeft = sizes.padding + sizes.borderWidth + inset;
   const indicatorRadius = Math.min(sizes.indicatorRadius, (eH - chrome) / 2);
-  const indicatorOpacityStyle = useAnimatedStyle(() => ({
-    opacity: indicatorOpacity.value,
-  }));
+  const indicatorOpacityStyle = useAnimatedStyle(
+    () => ({
+      opacity: indicatorOpacity.value,
+    }),
+    [indicatorOpacity]
+  );
   // Custom indicators (gradients) are clipped by a box that animates size.
   const customIndicatorStyle = useAnimatedStyle(() => {
     const f = indicatorFrame.value;
@@ -466,7 +495,13 @@ export function ShrinkingTabBar(props: ShrinkingTabBarProps) {
       borderRadius: Math.min(indicatorRadius, f.h / 2),
       transform: [{ translateX: f.tx }, { translateY: f.ty }],
     };
-  });
+  }, [
+    indicatorFrame,
+    indicatorLeft,
+    indicatorBoxW,
+    indicatorBoxH,
+    indicatorRadius,
+  ]);
 
   const wrapperStyle = useAnimatedStyle(() => {
     const hideP = collapseMode === 'hide' ? progress.value : 0;
@@ -475,7 +510,7 @@ export function ShrinkingTabBar(props: ShrinkingTabBarProps) {
       opacity: interpolate(h, [0, 0.8, 1], [1, 1, 0]),
       transform: [{ translateY: h * hideDistance }],
     };
-  });
+  }, [progress, hidden, collapseMode, hideDistance]);
 
   // Custom backgrounds (blur, gradients) cannot be split into pieces, so
   // their clip box animates size. This is the only layout animation, and
@@ -489,7 +524,7 @@ export function ShrinkingTabBar(props: ShrinkingTabBarProps) {
       height: f.h,
       borderRadius: radius * (f.h / eH),
     };
-  });
+  }, [barFrame, barW, eH, radius]);
 
   // ---- press handling (mirrors React Navigation's default tab bar)
   const items: TabItemDescriptor[] = routes.map((route, index) => {

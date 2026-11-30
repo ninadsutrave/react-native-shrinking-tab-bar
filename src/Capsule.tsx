@@ -135,7 +135,7 @@ export function Capsule({
         { scale: s },
       ],
     };
-  });
+  }, [frame, W, H, R]);
 
   const rightStyle = useAnimatedStyle(() => {
     const f = frame.value;
@@ -147,7 +147,7 @@ export function Capsule({
         { scale: s },
       ],
     };
-  });
+  }, [frame, W, H, R]);
 
   const midStyle = useAnimatedStyle(() => {
     const f = frame.value;
@@ -156,14 +156,20 @@ export function Capsule({
     return {
       transform: [{ scaleX: mid > 0 ? curMid / mid : 0 }, { scaleY: s }],
     };
-  });
+  }, [frame, H, R, mid]);
 
   // The container carries the position, so the pieces only ever shrink
   // inside their own box. That matters on Android, where a faded group is
   // drawn offscreen and clipped to the box.
-  const containerStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: frame.value.tx }, { translateY: frame.value.ty }],
-  }));
+  const containerStyle = useAnimatedStyle(
+    () => ({
+      transform: [
+        { translateX: frame.value.tx },
+        { translateY: frame.value.ty },
+      ],
+    }),
+    [frame]
+  );
 
   // The shadow is one blurred shape scaled non-uniformly. Its slightly
   // squashed corners are invisible under the blur, and it is inset so it
@@ -177,7 +183,7 @@ export function Capsule({
         { scaleY: (f.h - 2 * inset) / H },
       ],
     };
-  });
+  }, [frame, W, H]);
 
   return (
     <Animated.View

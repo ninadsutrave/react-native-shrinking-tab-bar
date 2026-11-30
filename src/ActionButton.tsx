@@ -70,7 +70,7 @@ export function ActionButton({
     return {
       transform: [{ translateX: f.tx }, { translateY: f.ty }, { scale: f.s }],
     };
-  });
+  }, [frame]);
 
   // Keep the icon its real size while the circle shrinks around it.
   const iconStyle = useAnimatedStyle(() => {
@@ -79,7 +79,7 @@ export function ActionButton({
       opacity: feedback === 'opacity' ? 1 - pressed.value * 0.45 : 1,
       transform: [{ scale: press / frame.value.s }],
     };
-  });
+  }, [frame, pressed, feedback]);
 
   const icon =
     typeof options.icon === 'function'

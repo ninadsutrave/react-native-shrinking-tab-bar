@@ -24,6 +24,22 @@ export default defineConfig([
     },
   },
   {
+    // Bundlers that don't run the Worklets plugin on node_modules (Expo Snack,
+    // plain webpack) only know what an animated hook reads from its
+    // dependency array, so every one needs a complete array. (The one
+    // useAnimatedReaction is checked by hand: the rule can't read its shape.)
+    files: ['src/**/*.{ts,tsx}'],
+    rules: {
+      'react-hooks/exhaustive-deps': [
+        'error',
+        {
+          additionalHooks:
+            '(useAnimatedStyle|useDerivedValue|useAnimatedProps)',
+        },
+      ],
+    },
+  },
+  {
     ignores: [
       'node_modules/',
       'lib/',

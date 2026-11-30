@@ -129,7 +129,7 @@ export function TabItem({
         { scaleY: inner / g.innerE },
       ],
     };
-  });
+  }, [progress, barFrame, g, slot]);
 
   const contentStyle = useAnimatedStyle(() => {
     const p = progress.value;
@@ -146,7 +146,7 @@ export function TabItem({
         { scaleY: press / sy },
       ],
     };
-  });
+  }, [progress, pressed, pop, g, feedback]);
 
   const labelAnimatedStyle = useAnimatedStyle(() => {
     // Always return every property: Reanimated keeps the last value of a
@@ -157,7 +157,7 @@ export function TabItem({
       opacity: interpolate(p, [0, 0.4], [1, 0], 'clamp'),
       transform: [{ scale: interpolate(p, [0, 1], [1, 0.82]) }],
     };
-  });
+  }, [progress, g]);
 
   const showLabel = options.tabBarShowLabel !== false;
   // React Navigation's tabBarBadgeStyle is a text style; text properties go

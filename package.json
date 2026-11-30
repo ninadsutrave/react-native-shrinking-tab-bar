@@ -43,12 +43,13 @@
     "prepare": "bob build",
     "typecheck": "tsc && tsc -p demo",
     "lint": "eslint \"**/*.{js,ts,tsx}\"",
-    "test": "node --test test/*.test.mts && jest",
+    "test": "node --test test/*.test.mts && jest && yarn test:without-plugin",
     "changeset": "node scripts/changeset.mjs",
     "release": "node scripts/publish.mjs",
     "demo": "yarn workspace react-native-shrinking-tab-bar-demo",
     "site:build": "yarn demo export",
-    "check:package": "node scripts/check-package.mjs"
+    "check:package": "node scripts/check-package.mjs",
+    "test:without-plugin": "WITHOUT_WORKLETS_PLUGIN=1 jest --cacheDirectory .jest-cache/without-plugin"
   },
   "keywords": [
     "react-native",
