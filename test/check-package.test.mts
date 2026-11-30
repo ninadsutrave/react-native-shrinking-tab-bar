@@ -31,7 +31,7 @@ test('check-package rejects a tarball without the built lib/', () => {
     assert.equal(check.status, 1, 'an unbuilt package must fail the check');
     assert.match(check.stderr, /lib\/module\/index\.js, which is not in the package/);
     assert.match(check.stderr, /does not resolve/);
-    assert.match(check.stderr, /TypeScript can't use the published types/);
+    assert.match(check.stderr, /TypeScript \(moduleResolution bundler\) can't use the published types/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
     rmSync(path.join(root, '.pack-check'), { recursive: true, force: true });

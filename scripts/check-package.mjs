@@ -124,6 +124,25 @@ for (const entry of ['react-native-shrinking-tab-bar', 'react-native-shrinking-t
   }
 }
 
+// Bundlers that ignore `exports` (Snack, Metro before RN 0.79 unless package
+// exports are switched on) find a subpath as a file or a folder with its own
+// package.json. Each subpath needs one of those too.
+for (const sub of Object.keys(pkg.exports ?? {})) {
+  if (sub === '.' || sub.endsWith('.json')) continue;
+  const rel = sub.replace(/^\.\//, '');
+  const folderPkg = path.join(pkgDir, rel, 'package.json');
+  if (existsSync(folderPkg)) {
+    const { main, types } = JSON.parse(readFileSync(folderPkg, 'utf8'));
+    for (const [field, target] of Object.entries({ main, types })) {
+      if (!target || !existsSync(path.join(pkgDir, rel, target))) {
+        fail(`${rel}/package.json "${field}" points to ${target}, which is not in the package`);
+      }
+    }
+  } else if (!existsSync(path.join(pkgDir, `${rel}.js`))) {
+    fail(`${pkg.name}/${rel} only resolves through "exports"; add ${rel}/package.json for bundlers that ignore it`);
+  }
+}
+
 // ----------------------------------- 4. the pure modules run and behave
 
 const load = async (file) => import(pathToFileURL(path.join(pkgDir, 'lib/module', file)).href);
@@ -180,28 +199,34 @@ export const parts = [
 export type Props = ShrinkingTabBarProps;
 `
 );
-writeFileSync(
-  path.join(consumer, 'tsconfig.json'),
-  JSON.stringify({
-    compilerOptions: {
-      strict: true,
-      noEmit: true,
-      jsx: 'react-jsx',
-      module: 'esnext',
-      moduleResolution: 'bundler',
-      target: 'esnext',
-      lib: ['esnext'],
-      skipLibCheck: true,
-      // Look for @types and peers in the repo, the package only in .pack-check.
-      typeRoots: [path.join(root, 'node_modules/@types')],
-    },
-    files: ['index.tsx'],
-  })
-);
-try {
-  sh(path.join(root, 'node_modules/.bin/tsc'), ['-p', consumer]);
-} catch (e) {
-  fail(`TypeScript can't use the published types:\n${e.stdout || e.message}`);
+// `bundler` follows "exports"; `node10` (still common in older RN apps) ignores
+// them and needs the types fields and the subpath folders.
+for (const moduleResolution of ['bundler', 'node10']) {
+  writeFileSync(
+    path.join(consumer, 'tsconfig.json'),
+    JSON.stringify({
+      compilerOptions: {
+        strict: true,
+        noEmit: true,
+        jsx: 'react-jsx',
+        module: moduleResolution === 'bundler' ? 'esnext' : 'commonjs',
+        moduleResolution,
+        target: 'esnext',
+        lib: ['esnext'],
+        skipLibCheck: true,
+        esModuleInterop: true,
+        ignoreDeprecations: '6.0',
+        // Look for @types and peers in the repo, the package only in .pack-check.
+        typeRoots: [path.join(root, 'node_modules/@types')],
+      },
+      files: ['index.tsx'],
+    })
+  );
+  try {
+    sh(path.join(root, 'node_modules/.bin/tsc'), ['-p', consumer]);
+  } catch (e) {
+    fail(`TypeScript (moduleResolution ${moduleResolution}) can't use the published types:\n${e.stdout || e.message}`);
+  }
 }
 
 // --------------------------------------------------------------------- result

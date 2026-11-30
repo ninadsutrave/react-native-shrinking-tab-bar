@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "main": "../lib/module/glass.js",
+  "types": "../lib/typescript/src/glass.d.ts"
+}
