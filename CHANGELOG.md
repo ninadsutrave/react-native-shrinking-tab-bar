@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. The project uses [Semantic Versioning](https://semver.org/). Entries are generated from changesets; see [RELEASING.md](RELEASING.md).
 
+## 0.2.2
+
+### Patch Changes
+
+- 0f57eb9: `react-native-shrinking-tab-bar/glass` now resolves in tools that ignore the `exports` field: Expo Snack, Metro before React Native 0.79 (unless package exports are switched on), and TypeScript with `moduleResolution: "node"`.
+- 4e56579: On Android, `glass()` now fills the bar with an opaque colour. Android has no blur, so the old 95% fill let the list text behind the bar show through, sharp and faint. Pass `fallbackColor` for a see-through fill.
+
 ## 0.2.1
 
 ### Patch Changes
