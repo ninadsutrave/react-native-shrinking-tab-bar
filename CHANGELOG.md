@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The project uses [Semantic Versioning](https://semver.org/). Entries are generated from changesets; see [RELEASING.md](RELEASING.md).
 
+## 0.2.1
+
+### Patch Changes
+
+- 176d46b: 0.2.0 was published without its compiled `lib/` files, so importing it failed. This release includes them.
+
 ## 0.2.0
 
 ### Minor Changes
