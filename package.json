@@ -62,7 +62,12 @@
     "shrink-on-scroll",
     "reanimated",
     "ios",
-    "android"
+    "android",
+    "bottom-navigation",
+    "navbar",
+    "hide-on-scroll",
+    "animated",
+    "expo"
   ],
   "repository": {
     "type": "git",
