@@ -22,7 +22,17 @@ try {
 if (published) {
   console.log(`${name}@${version} is already on npm.`);
 } else {
-  execFileSync('npm', ['publish', '--access', 'public'], { stdio: 'inherit' });
+  // Build first and check the tarball: 0.2.0 went out without lib/ because
+  // the build never ran. Refuse to publish anything that can't be imported.
+  execFileSync('yarn', ['prepare'], { stdio: 'inherit' });
+  const [packed] = JSON.parse(run('npm', ['pack', '--dry-run', '--json', '--ignore-scripts']));
+  const files = new Set(packed.files.map((f) => f.path));
+  const required = ['lib/module/index.js', 'lib/module/glass.js', 'lib/typescript/src/index.d.ts'];
+  const missing = required.filter((f) => !files.has(f));
+  if (missing.length) {
+    throw new Error(`Not publishing: the package is missing ${missing.join(', ')}`);
+  }
+  execFileSync('npm', ['publish', '--access', 'public', '--ignore-scripts'], { stdio: 'inherit' });
   console.log(`Published ${name}@${version}.`);
 }
 
