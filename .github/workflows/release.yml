@@ -21,6 +21,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Full history, so a release is tagged on the commit that set its version.
+          fetch-depth: 0
 
       - name: Setup
         uses: ./.github/actions/setup
@@ -43,5 +46,11 @@ jobs:
       - name: Publish
         if: steps.changesets.outputs.has-changesets == 'false'
         run: node scripts/publish.mjs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # npm, git tags and GitHub releases must agree after every run.
+      - name: Check npm versions, tags and releases match
+        run: node scripts/check-releases.mjs
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
