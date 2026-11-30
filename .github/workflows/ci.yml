@@ -57,17 +57,7 @@ jobs:
       - name: Build package
         run: yarn prepare
 
-      - name: Check the packed files
-        run: |
-          npm pack --dry-run --json --ignore-scripts > pack.json
-          node -e "
-            const files = require('./pack.json')[0].files.map(f => f.path);
-            const need = ['lib/module/index.js', 'lib/module/glass.js', 'lib/typescript/src/index.d.ts', 'lib/typescript/src/glass.d.ts'];
-            const missing = need.filter(f => !files.includes(f));
-            const stray = files.filter(f => /^(example|test)\//.test(f));
-            if (missing.length || stray.length) {
-              console.error({ missing, stray });
-              process.exit(1);
-            }
-            console.log(files.length + ' files packed');
-          "
+      # Packs the tarball and checks it the way an app sees it after
+      # `npm install`: entry points, imports, running code and types.
+      - name: Check the package as an app would install it
+        run: yarn check:package

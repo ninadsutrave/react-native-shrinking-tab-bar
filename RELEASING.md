@@ -8,6 +8,16 @@ Releases are automated with [Changesets](https://github.com/changesets/changeset
 2. When they land on `main`, the Release workflow opens or updates a **Version Packages** pull request. It bumps the version and moves the changesets into `CHANGELOG.md`.
 3. Merging that pull request publishes the new version to npm.
 
+## What protects a release
+
+Tests and typecheck run against `src/`, so on their own they never see what npm serves. `yarn check:package` checks the packed tarball the way an app sees it after `npm install`: every entry point in `package.json` exists, every import in `lib/` resolves, the pure modules run, and TypeScript compiles against the published types. It runs:
+
+1. In CI on every push and pull request.
+2. In the release, on the exact tarball that gets published (`scripts/publish.mjs` packs once and publishes that file).
+3. After publishing, on the copy downloaded back from npm. If that fails, the Release workflow goes red.
+
+`test/check-package.test.mts` makes sure the check fails on an unbuilt package, like the broken 0.2.0.
+
 ## Setup (done once)
 
 1. **First publish by hand.** npm only lets you add a trusted publisher to a package that exists. 0.1.0 was published this way.

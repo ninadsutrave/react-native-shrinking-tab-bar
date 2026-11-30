@@ -46,7 +46,8 @@
     "changeset": "node scripts/changeset.mjs",
     "release": "node scripts/publish.mjs",
     "demo": "yarn workspace react-native-shrinking-tab-bar-demo",
-    "site:build": "yarn demo export"
+    "site:build": "yarn demo export",
+    "check:package": "node scripts/check-package.mjs"
   },
   "keywords": [
     "react-native",

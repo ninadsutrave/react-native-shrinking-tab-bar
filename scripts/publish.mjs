@@ -4,7 +4,7 @@
 //
 // It uses `npm publish` so trusted publishing (OIDC) adds provenance on its own.
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const run = (cmd, args, opts = {}) =>
   execFileSync(cmd, args, { stdio: ['ignore', 'pipe', 'inherit'], encoding: 'utf8', ...opts });
@@ -22,24 +22,37 @@ try {
 if (published) {
   console.log(`${name}@${version} is already on npm.`);
 } else {
-  // Build first and check the tarball: 0.2.0 went out without lib/ because
-  // the build never ran. Refuse to publish anything that can't be imported.
+  // Build, pack once, check that exact tarball, and publish that same file.
+  // 0.2.0 went out without lib/ because the build never ran on the release path.
   execFileSync('yarn', ['prepare'], { stdio: 'inherit' });
-  // npm 11 prints an array of packages, newer npm may print one object (or
-  // an object keyed by package name).
-  const out = JSON.parse(run('npm', ['pack', '--dry-run', '--json', '--ignore-scripts']));
-  const packed = Array.isArray(out) ? out[0] : out.files ? out : Object.values(out)[0];
-  if (!packed?.files) {
-    throw new Error(`Not publishing: can't read npm pack output: ${JSON.stringify(out).slice(0, 300)}`);
-  }
-  const files = new Set(packed.files.map((f) => f.path));
-  const required = ['lib/module/index.js', 'lib/module/glass.js', 'lib/typescript/src/index.d.ts'];
-  const missing = required.filter((f) => !files.has(f));
-  if (missing.length) {
-    throw new Error(`Not publishing: the package is missing ${missing.join(', ')}`);
-  }
-  execFileSync('npm', ['publish', '--access', 'public', '--ignore-scripts'], { stdio: 'inherit' });
+  mkdirSync('.release', { recursive: true });
+  const file = run('npm', ['pack', '--ignore-scripts', '--silent', '--pack-destination', '.release'])
+    .trim()
+    .split('\n')
+    .pop();
+  const tarball = `.release/${file}`;
+  // Throws (and stops the release) if an app couldn't install and use it.
+  execFileSync('node', ['scripts/check-package.mjs', tarball], { stdio: 'inherit' });
+  execFileSync('npm', ['publish', tarball, '--access', 'public'], { stdio: 'inherit' });
   console.log(`Published ${name}@${version}.`);
+
+  // Check what npm actually serves, not just what we uploaded. A failure here
+  // turns the workflow red so a broken release can be fixed within the hour.
+  let verified = false;
+  for (let attempt = 1; attempt <= 10 && !verified; attempt++) {
+    try {
+      execFileSync('node', ['scripts/check-package.mjs', '--registry', `${name}@${version}`], {
+        stdio: 'inherit',
+      });
+      verified = true;
+    } catch {
+      console.log(`Registry check ${attempt} failed, retrying in 30 s (npm can take a moment).`);
+      execFileSync('sleep', ['30']);
+    }
+  }
+  if (!verified) {
+    throw new Error(`${name}@${version} is on npm but failed the install check. Fix it now.`);
+  }
 }
 
 const remoteTags = run('git', ['ls-remote', '--tags', 'origin', tag]).trim();
