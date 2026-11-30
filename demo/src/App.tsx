@@ -14,14 +14,7 @@ import {
   useState,
   type ComponentProps,
 } from 'react';
-import {
-  ActivityIndicator,
-  FlatList,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
@@ -103,7 +96,7 @@ function HomeScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: p.bg }]}>
       <StatusBar />
-      <FlatList
+      <Animated.FlatList
         ref={listRef}
         data={data}
         keyExtractor={(i) => i.id}
@@ -165,7 +158,7 @@ function ExploreScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: p.bg }]}>
       <StatusBar />
-      <FlatList
+      <Animated.FlatList
         ref={listRef}
         data={places}
         keyExtractor={(i) => i.id}
@@ -212,7 +205,7 @@ function SavedScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: p.bg }]}>
       <StatusBar />
-      <ScrollView
+      <Animated.ScrollView
         onScroll={onScroll}
         scrollEventThrottle={16}
         contentContainerStyle={{ paddingBottom: inset + 16 }}
@@ -233,7 +226,7 @@ function SavedScreen() {
         ) : (
           items.map((e) => <EventCard key={e.id} event={e} />)
         )}
-      </ScrollView>
+      </Animated.ScrollView>
     </View>
   );
 }
