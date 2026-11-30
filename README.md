@@ -6,7 +6,7 @@ A floating pill tab bar for React Navigation and Expo Router. It shrinks to icon
   <img src="https://raw.githubusercontent.com/ninadsutrave/react-native-shrinking-tab-bar/main/docs/customise.gif" alt="Changing the preset, active tab colour, glass and action button in the live demo, scrolling the feed after each change so the bar shrinks and expands" width="420" />
 </p>
 
-<p align="center"><a href="https://ninadsutrave.github.io/react-native-shrinking-tab-bar/">Try the live demo</a></p>
+<p align="center"><a href="https://ninadsutrave.github.io/react-native-shrinking-tab-bar/">Try the live demo</a> · <a href="https://snack.expo.dev/?name=Shrinking%20tab%20bar&amp;platform=web&amp;sdkVersion=58.0.0&amp;dependencies=react-native-shrinking-tab-bar%400.2.4%2C%40react-navigation%2Fnative%2C%40react-navigation%2Fbottom-tabs%2Creact-native-reanimated%2Creact-native-safe-area-context&amp;sourceUrl=https%3A%2F%2Fraw.githubusercontent.com%2Fninadsutrave%2Freact-native-shrinking-tab-bar%2Fmain%2Fsnack%2FApp.js">Run it in Expo Snack</a></p>
 
 - **Drop-in.** Pass it as the `tabBar` of `@react-navigation/bottom-tabs` v7 or Expo Router `<Tabs>`. It reads the tab options you already set: `tabBarIcon`, `tabBarLabel`, `title`, `tabBarBadge`, tint colours, test IDs and accessibility labels.
 - **Smooth on Android and iOS.** The collapse is animated with transforms and opacity only, on the UI thread. It never re-runs layout and never waits on the JS thread, so a busy feed doesn't make it stutter.
