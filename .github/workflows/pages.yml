@@ -33,7 +33,7 @@ jobs:
           DEMO_BASE_URL: /${{ github.event.repository.name }}/demo
 
       - name: Upload the site
-        uses: actions/upload-pages-artifact@v4
+        uses: actions/upload-pages-artifact@v5
         with:
           path: website
 
