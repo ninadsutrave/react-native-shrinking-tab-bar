@@ -49,6 +49,21 @@ export interface ShrinkingTabBarSizes {
   indicatorRadius: number;
   /** Inset of the indicator from the tab edges. */
   indicatorInset: number;
+  /**
+   * Space kept between a label and the edge of its indicator when tabs are
+   * narrower than `expanded.itemWidth`. Labels shrink, together, to keep it.
+   */
+  labelPadding: number;
+  /**
+   * Smallest size labels shrink to (as a fraction) to fit narrow tabs. Labels
+   * that still don't fit end in "…". `1` turns shrinking off.
+   */
+  labelMinScale: number;
+  /**
+   * Largest system font scale labels follow. The bar grows with it. `1` keeps
+   * labels at `labelFontSize` whatever the system font size.
+   */
+  labelMaxFontScale: number;
 }
 
 export type ShrinkingTabBarAnimation =
