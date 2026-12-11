@@ -21,7 +21,6 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import type { CapsuleFrame } from './Capsule';
-import { LABEL_MAX_SCALE, LABEL_SIDE_PADDING } from './theme';
 import type {
   PressFeedback,
   ShrinkingTabBarColors,
@@ -60,6 +59,10 @@ export interface TabGeometry {
   narrow: boolean;
   /** Shared label size in narrow slots, so every label shrinks together. */
   labelScale: number;
+  /** Side padding of the label box in narrow slots (indicator inset + labelPadding). */
+  labelSide: number;
+  /** Largest system font scale labels follow. */
+  maxFontScale: number;
 }
 
 interface Props {
@@ -223,7 +226,7 @@ export function TabItem({
       ) : (
         <Text
           numberOfLines={1}
-          maxFontSizeMultiplier={LABEL_MAX_SCALE}
+          maxFontSizeMultiplier={g.maxFontScale}
           style={[
             baseLabelStyle,
             focused ? styles.labelFocused : null,
@@ -241,7 +244,7 @@ export function TabItem({
       g.narrow && !customLabel && onLabelWidth ? (
         <Text
           numberOfLines={1}
-          maxFontSizeMultiplier={LABEL_MAX_SCALE}
+          maxFontSizeMultiplier={g.maxFontScale}
           accessible={false}
           aria-hidden
           importantForAccessibility="no-hide-descendants"
@@ -310,7 +313,7 @@ export function TabItem({
                 marginTop: sizes.labelGap,
                 height: g.lineH,
               },
-              g.narrow ? styles.labelBoxNarrow : null,
+              g.narrow ? { paddingHorizontal: g.labelSide } : null,
               labelAnimatedStyle,
             ]}
           >
@@ -373,9 +376,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     alignSelf: 'stretch',
-  },
-  labelBoxNarrow: {
-    paddingHorizontal: LABEL_SIDE_PADDING,
   },
   measure: {
     position: 'absolute',

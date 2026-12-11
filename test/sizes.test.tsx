@@ -213,33 +213,106 @@ describe('large system font', () => {
     );
   }
 
+  // Label box styles in the bar: the views sized to the label line height.
+  function labelBoxStyles() {
+    return allNodes(screen.getByTestId('bar') as unknown as Node)
+      .map((n) =>
+        StyleSheet.flatten((n as { props?: { style?: never } }).props?.style)
+      )
+      .filter(
+        (st) =>
+          st && 'marginTop' in st && st.marginTop === DEFAULT_SIZES.labelGap
+      ) as { paddingHorizontal?: number }[];
+  }
+
+  // The shared scale is rounded down to a whole pixel font size, since
+  // Android rounds font sizes up. The mock screen is 3 px per pt, at font
+  // scale 1.3: 12 * 1.3 * 3 = 46.8 px.
+  const fit = (r: number) => Math.floor(46.8 * r) / 46.8;
+
+  // At 346 pt, 5 slots of 60.8 pt. With the default 6 pt labelPadding there
+  // is 60.8 - 12 = 48.8 pt of room for a label.
   it('shrinks every label by the same amount in narrow slots', async () => {
     setWindow(346, 1.3);
     await mount({}, FIVE);
-    // 5 slots of 60.8 pt, 56.8 pt of room after side padding.
     const sizes = await layoutLabels({
-      'Explore': 48,
-      'Shortlist': 52,
-      'My listings': 60,
-      'Chats': 36,
-      'Profile': 44,
+      'Explore': 40,
+      'Shortlist': 46,
+      'My listings': 52,
+      'Chats': 30,
+      'Profile': 38,
     });
-    const scale = Math.floor((56.8 / 60) * 100) / 100; // 0.94
+    const scale = fit(48.8 / 52);
     for (const size of sizes) expect(size).toBeCloseTo(12 * scale);
   });
 
   it('stops shrinking at 85% and leaves the rest to "…"', async () => {
     setWindow(346, 1.3);
     await mount({}, FIVE);
-    const sizes = await layoutLabels({ 'My listings': 90 });
+    // 48.8 / 60 = 0.81, below the floor.
+    const sizes = await layoutLabels({ 'My listings': 60 });
     for (const size of sizes) expect(size).toBeCloseTo(12 * 0.85);
   });
 
   it('keeps full size when every label fits', async () => {
     setWindow(346, 1.3);
     await mount({}, FIVE);
-    const sizes = await layoutLabels({ 'My listings': 50 });
+    const sizes = await layoutLabels({ 'My listings': 44 });
     expect(sizes).toEqual(Array(5).fill(12));
+  });
+
+  it('pads the label box by labelPadding plus the indicator inset', async () => {
+    setWindow(346, 1.3);
+    await mount({ sizes: { indicatorInset: 3 } }, FIVE);
+    for (const st of labelBoxStyles()) expect(st.paddingHorizontal).toBe(9);
+  });
+
+  it('labelPadding: 2 gives the 0.3.1 fit', async () => {
+    setWindow(346, 1.3);
+    await mount({ sizes: { labelPadding: 2 } }, FIVE);
+    const sizes = await layoutLabels({ 'My listings': 60 });
+    const scale = fit(56.8 / 60);
+    for (const size of sizes) expect(size).toBeCloseTo(12 * scale);
+  });
+
+  it('fits labels inside the indicator, not the whole tab', async () => {
+    setWindow(346, 1.3);
+    await mount({ sizes: { indicatorInset: 4 } }, FIVE);
+    // 60.8 - 2 * (4 + 6) = 40.8 pt of room.
+    const sizes = await layoutLabels({ 'My listings': 44 });
+    const scale = fit(40.8 / 44);
+    for (const size of sizes) expect(size).toBeCloseTo(12 * scale);
+  });
+
+  it('labelMinScale sets the floor, and 1 turns shrinking off', async () => {
+    setWindow(346, 1.3);
+    await mount({ sizes: { labelMinScale: 0.7 } }, FIVE);
+    let sizes = await layoutLabels({ 'My listings': 60 });
+    const scale = fit(48.8 / 60);
+    for (const size of sizes) expect(size).toBeCloseTo(12 * scale);
+
+    await mount({ sizes: { labelMinScale: 1 } }, FIVE);
+    sizes = await layoutLabels({ 'My listings': 60 });
+    expect(sizes).toEqual(Array(5).fill(12));
+  });
+
+  it('labelMaxFontScale: 1 keeps labels and the bar at their set size', async () => {
+    setWindow(390, 1.3);
+    const { inset } = await mount({ sizes: { labelMaxFontScale: 1 } });
+    expect(labelBoxHeights()).toEqual(Array(4).fill(15));
+    const bar = StyleSheet.flatten(screen.getByTestId('bar').props.style);
+    expect(bar.height).toBe(64);
+    expect(inset()).toBe(76);
+    expect(screen.getByText('Home').props.maxFontSizeMultiplier).toBe(1);
+  });
+
+  it('labelMaxFontScale raises the cap', async () => {
+    setWindow(390, 2);
+    await mount({ sizes: { labelMaxFontScale: 1.5 } });
+    // ceil(15 * 1.5) = 23, so the bar grows by 8.
+    expect(labelBoxHeights()).toEqual(Array(4).fill(23));
+    const bar = StyleSheet.flatten(screen.getByTestId('bar').props.style);
+    expect(bar.height).toBe(72);
   });
 
   it('changes nothing at font scale 1', async () => {

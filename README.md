@@ -170,6 +170,9 @@ To hide the bar on one screen, set `tabBarStyle: { display: 'none' }` in that sc
 | `sizes.labelFontSize`, `labelLineHeight`, `labelGap` | `12`, `15`, `4` | |
 | `sizes.padding`, `borderWidth`, `borderRadius` | `4`, `1`, `999` | `999` means fully rounded. |
 | `sizes.indicatorRadius`, `indicatorInset` | `999`, `0` | |
+| `sizes.labelPadding` | `6` | Space between a label and the edge of its indicator when tabs are narrower than `expanded.itemWidth`. Labels shrink together to keep it. |
+| `sizes.labelMinScale` | `0.85` | How far labels may shrink to fit narrow tabs. Longer labels end in "…". `1` turns shrinking off. |
+| `sizes.labelMaxFontScale` | `1.3` | Largest system font size labels follow; the bar grows with them. `1` keeps labels at `labelFontSize`. |
 | `placement` | `'center'` | `'start'` or `'end'` anchors the bar to that edge (mirrored in RTL), and it shrinks towards it. |
 | `align` | `'center'` | `'stretch'` spans the screen width minus `horizontalInset`. |
 | `bottomOffset` | `12` | Gap above the bottom safe area. |
@@ -302,7 +305,7 @@ The built-in background is drawn as three pieces (two end caps and a middle) so 
 
 - **Colour:** `colors.indicator` for every tab, or `tabBarActiveBackgroundColor` in a screen's options for that tab only.
 - **Icon and label colour:** `colors.activeTint` and `colors.inactiveTint`, or `tabBarActiveTintColor` and `tabBarInactiveTintColor` per screen.
-- **Shape:** `sizes.indicatorRadius` and `sizes.indicatorInset`.
+- **Shape:** `sizes.indicatorRadius` and `sizes.indicatorInset`. `sizes.labelPadding` keeps long labels clear of the indicator's edge on narrow phones.
 - **Gradient or anything else:**
 
 ```tsx
