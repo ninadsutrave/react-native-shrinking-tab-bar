@@ -46,7 +46,7 @@ interface Props {
   style?: ViewStyle;
 }
 
-/** Extra width the middle piece tucks under each cap, to hide seams. */
+/** Extra width the middle piece reaches over each cap, to hide seams. */
 const OVERLAP = 1;
 
 type RGBA = [number, number, number, number];
@@ -123,7 +123,11 @@ export function Capsule({
   const W = Math.max(width, 2 * Math.min(radius, height / 2));
   const H = height;
   const R = Math.min(radius, H / 2);
-  const mid = Math.max(W - 2 * R, 0) + 2 * OVERLAP;
+  // The caps carry a border on every side: a side with no border leaves a
+  // faint line on Android when it lands between pixels. The middle is drawn
+  // on top and reaches past the caps' inner borders to cover them.
+  const tuck = OVERLAP + borderWidth;
+  const mid = Math.max(W - 2 * R, 0) + 2 * tuck;
 
   const leftStyle = useAnimatedStyle(() => {
     const f = frame.value;
@@ -152,11 +156,11 @@ export function Capsule({
   const midStyle = useAnimatedStyle(() => {
     const f = frame.value;
     const s = f.h / H;
-    const curMid = Math.max(f.w - 2 * R * s, 0) + 2 * OVERLAP * s;
+    const curMid = Math.max(f.w - 2 * R * s, 0) + 2 * tuck * s;
     return {
       transform: [{ scaleX: mid > 0 ? curMid / mid : 0 }, { scaleY: s }],
     };
-  }, [frame, H, R, mid]);
+  }, [frame, H, R, mid, tuck]);
 
   // The container carries the position, so the pieces only ever shrink
   // inside their own box. That matters on Android, where a faded group is
@@ -218,21 +222,6 @@ export function Capsule({
         style={[
           styles.piece,
           {
-            left: R - OVERLAP,
-            width: mid,
-            height: H,
-            backgroundColor: solid.fill,
-            borderColor: solid.border,
-            borderTopWidth: borderWidth,
-            borderBottomWidth: borderWidth,
-          },
-          midStyle,
-        ]}
-      />
-      <Animated.View
-        style={[
-          styles.piece,
-          {
             left: 0,
             width: R,
             height: H,
@@ -241,6 +230,7 @@ export function Capsule({
             borderTopWidth: borderWidth,
             borderBottomWidth: borderWidth,
             borderLeftWidth: borderWidth,
+            borderRightWidth: borderWidth,
             borderTopLeftRadius: R,
             borderBottomLeftRadius: R,
           },
@@ -258,11 +248,27 @@ export function Capsule({
             borderColor: solid.border,
             borderTopWidth: borderWidth,
             borderBottomWidth: borderWidth,
+            borderLeftWidth: borderWidth,
             borderRightWidth: borderWidth,
             borderTopRightRadius: R,
             borderBottomRightRadius: R,
           },
           rightStyle,
+        ]}
+      />
+      <Animated.View
+        style={[
+          styles.piece,
+          {
+            left: R - tuck,
+            width: mid,
+            height: H,
+            backgroundColor: solid.fill,
+            borderColor: solid.border,
+            borderTopWidth: borderWidth,
+            borderBottomWidth: borderWidth,
+          },
+          midStyle,
         ]}
       />
     </Animated.View>
