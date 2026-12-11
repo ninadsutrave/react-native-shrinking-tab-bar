@@ -21,6 +21,7 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import type { CapsuleFrame } from './Capsule';
+import { LABEL_MAX_SCALE, LABEL_SIDE_PADDING } from './theme';
 import type {
   PressFeedback,
   ShrinkingTabBarColors,
@@ -53,6 +54,12 @@ export interface TabGeometry {
   /** How far the icon moves down to the centre once the label is gone. */
   labelShift: number;
   hideLabels: boolean;
+  /** Label box height, grown with the system font size. */
+  lineH: number;
+  /** Slots are narrower than the default item width. */
+  narrow: boolean;
+  /** Shared label size in narrow slots, so every label shrinks together. */
+  labelScale: number;
 }
 
 interface Props {
@@ -75,6 +82,8 @@ interface Props {
   /** The bar's current frame; its tx moves every tab with the bar. */
   barFrame: DerivedValue<CapsuleFrame>;
   focusAnimation: 'none' | 'pop';
+  /** Reports a label's natural width, measured in narrow slots. */
+  onLabelWidth?: (key: string, width: number) => void;
 }
 
 export function TabItem({
@@ -94,6 +103,7 @@ export function TabItem({
   renderTab,
   barFrame,
   focusAnimation,
+  onLabelWidth,
 }: Props) {
   const { options, focused, color, title } = item;
   const pressed = useSharedValue(0);
@@ -190,6 +200,18 @@ export function TabItem({
       color,
       size: sizes.iconSize,
     });
+    const customLabel = typeof options.tabBarLabel === 'function';
+    const baseLabelStyle = [
+      styles.label,
+      {
+        color,
+        fontSize: sizes.labelFontSize,
+        lineHeight: sizes.labelLineHeight,
+      },
+    ];
+    const userLabelStyle = [labelStyle, options.tabBarLabelStyle];
+    const fontSize =
+      StyleSheet.flatten(userLabelStyle)?.fontSize ?? sizes.labelFontSize;
     const label =
       typeof options.tabBarLabel === 'function' ? (
         options.tabBarLabel({
@@ -201,22 +223,42 @@ export function TabItem({
       ) : (
         <Text
           numberOfLines={1}
-          maxFontSizeMultiplier={1.3}
+          maxFontSizeMultiplier={LABEL_MAX_SCALE}
           style={[
-            styles.label,
-            {
-              color,
-              fontSize: sizes.labelFontSize,
-              lineHeight: sizes.labelLineHeight,
-            },
+            baseLabelStyle,
             focused ? styles.labelFocused : null,
-            labelStyle,
-            options.tabBarLabelStyle,
+            userLabelStyle,
+            g.labelScale < 1 ? { fontSize: fontSize * g.labelScale } : null,
           ]}
         >
           {title}
         </Text>
       );
+    // An invisible copy at full size, in the focused weight, measures how
+    // wide the label wants to be. The bar shrinks all labels to fit the
+    // widest; anything still too long ends in "…".
+    const measure =
+      g.narrow && !customLabel && onLabelWidth ? (
+        <Text
+          numberOfLines={1}
+          maxFontSizeMultiplier={LABEL_MAX_SCALE}
+          accessible={false}
+          aria-hidden
+          importantForAccessibility="no-hide-descendants"
+          onTextLayout={(e) => {
+            const w = e.nativeEvent.lines[0]?.width;
+            if (w) onLabelWidth(item.key, Math.ceil(w));
+          }}
+          style={[
+            baseLabelStyle,
+            styles.labelFocused,
+            userLabelStyle,
+            styles.measure,
+          ]}
+        >
+          {title}
+        </Text>
+      ) : null;
 
     content = (
       <>
@@ -264,10 +306,15 @@ export function TabItem({
           <Animated.View
             style={[
               styles.labelBox,
-              { marginTop: sizes.labelGap, height: sizes.labelLineHeight },
+              {
+                marginTop: sizes.labelGap,
+                height: g.lineH,
+              },
+              g.narrow ? styles.labelBoxNarrow : null,
               labelAnimatedStyle,
             ]}
           >
+            {measure}
             {label}
           </Animated.View>
         ) : null}
@@ -326,6 +373,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     alignSelf: 'stretch',
+  },
+  labelBoxNarrow: {
+    paddingHorizontal: LABEL_SIDE_PADDING,
+  },
+  measure: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    width: 1000,
+    opacity: 0,
+    pointerEvents: 'none',
   },
   label: {
     textAlign: 'center',

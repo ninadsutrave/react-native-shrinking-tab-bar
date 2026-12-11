@@ -30,6 +30,13 @@ export const LIGHT_COLORS: ShrinkingTabBarColors = {
   badgeText: '#FFFFFF',
 };
 
+/** Largest system font scale tab labels follow (maxFontSizeMultiplier). */
+export const LABEL_MAX_SCALE = 1.3;
+/** Smallest size labels shrink to, together, when a slot is too narrow. */
+export const LABEL_MIN_FIT = 0.85;
+/** Side padding around a label in a narrow slot. */
+export const LABEL_SIDE_PADDING = 2;
+
 export const DEFAULT_SIZES: ShrinkingTabBarSizes = {
   expanded: { itemWidth: 84, height: 64 },
   collapsed: { itemWidth: 60, height: 48 },

@@ -44,7 +44,14 @@ import { isScrubGesture, slotAtX } from './scrub';
 import { checkSetup } from './warnings';
 import { useTabBarStore } from './store';
 import { TabItem, type TabGeometry, type TabItemDescriptor } from './TabItem';
-import { DARK_COLORS, LIGHT_COLORS, resolveSizes } from './theme';
+import {
+  DARK_COLORS,
+  LABEL_MAX_SCALE,
+  LABEL_MIN_FIT,
+  LABEL_SIDE_PADDING,
+  LIGHT_COLORS,
+  resolveSizes,
+} from './theme';
 import type { ShrinkingTabBarAnimation, ShrinkingTabBarOptions } from './types';
 
 export type ShrinkingTabBarProps = BottomTabBarProps & ShrinkingTabBarOptions;
@@ -132,7 +139,7 @@ export function ShrinkingTabBar(props: ShrinkingTabBarProps) {
   const safeInsets = useSafeAreaInsets();
   const insets = props.insets ?? safeInsets;
   const scheme = useColorScheme();
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth, fontScale } = useWindowDimensions();
 
   const isDark = theme === 'dark' || (theme === 'auto' && scheme === 'dark');
   const merged = { ...(isDark ? DARK_COLORS : LIGHT_COLORS), ...props.colors };
@@ -192,7 +199,11 @@ export function ShrinkingTabBar(props: ShrinkingTabBarProps) {
   const hideLabels = icons && !keepLabelsWhenCollapsed;
   const shrinkWidth = icons && align === 'center' && !keepLabelsWhenCollapsed;
   const chrome = 2 * (sizes.padding + sizes.borderWidth);
-  const eH = sizes.expanded.height;
+  // Labels grow with the system font size (up to LABEL_MAX_SCALE), so the
+  // label box and the bar grow by the same amount.
+  const textScale = Math.min(Math.max(fontScale || 1, 1), LABEL_MAX_SCALE);
+  const lineH = Math.ceil(sizes.labelLineHeight * textScale);
+  const eH = sizes.expanded.height + (lineH - sizes.labelLineHeight);
   const hasButton = !!actionButton && actionButton.visible !== false;
   const gap = actionButton?.gap ?? 10;
   const available =
@@ -205,9 +216,26 @@ export function ShrinkingTabBar(props: ShrinkingTabBarProps) {
   const eW =
     align === 'stretch' ? maxItem : Math.min(sizes.expanded.itemWidth, maxItem);
   const cW = shrinkWidth ? Math.min(sizes.collapsed.itemWidth, eW) : eW;
+  // In narrow slots every label shrinks by the same amount, just enough for
+  // the longest one (down to LABEL_MIN_FIT), so they stay one size.
+  const narrow = eW < sizes.expanded.itemWidth;
+  const [labelWidths, setLabelWidths] = useState<Record<string, number>>({});
+  const onLabelWidth = useCallback((key: string, width: number) => {
+    setLabelWidths((prev) =>
+      prev[key] === width ? prev : { ...prev, [key]: width }
+    );
+  }, []);
+  const labelRoom = eW - 2 * LABEL_SIDE_PADDING;
+  let labelScale = 1;
+  if (narrow) {
+    for (const r of routes) {
+      const w = labelWidths[r.key];
+      if (w && w > labelRoom) labelScale = Math.min(labelScale, labelRoom / w);
+    }
+    labelScale = Math.max(Math.floor(labelScale * 100) / 100, LABEL_MIN_FIT);
+  }
   // With labels kept, the collapsed bar must still fit icon + label.
-  const minWithLabels =
-    sizes.iconSize + sizes.labelGap + sizes.labelLineHeight + chrome + 4;
+  const minWithLabels = sizes.iconSize + sizes.labelGap + lineH + chrome + 4;
   const cH = icons
     ? Math.min(
         keepLabelsWhenCollapsed
@@ -241,7 +269,10 @@ export function ShrinkingTabBar(props: ShrinkingTabBarProps) {
     innerC: cH - chrome,
     eH,
     cH,
-    labelShift: hideLabels ? (sizes.labelGap + sizes.labelLineHeight) / 2 : 0,
+    labelShift: hideLabels ? (sizes.labelGap + lineH) / 2 : 0,
+    lineH,
+    narrow,
+    labelScale,
     hideLabels,
   };
 
@@ -792,6 +823,7 @@ export function ShrinkingTabBar(props: ShrinkingTabBarProps) {
               renderTab={renderTab}
               barFrame={barFrame}
               focusAnimation={tabFocusAnimation}
+              onLabelWidth={onLabelWidth}
             />
           ))}
         </View>

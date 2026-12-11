@@ -16,9 +16,23 @@ import {
 // those sizes in both states, with an icon and a label still fitting.
 jest.useFakeTimers();
 
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: jest.fn(),
+}));
+const windowSize = jest.requireMock(
+  'react-native/Libraries/Utilities/useWindowDimensions'
+).default as jest.Mock;
+const setWindow = (width: number, fontScale: number) =>
+  windowSize.mockReturnValue({ width, height: 800, scale: 3, fontScale });
+beforeEach(() => setWindow(390, 1));
+
 const TABS = ['Home', 'Search', 'Tickets', 'Profile'];
 
-async function mount(extra: Partial<ShrinkingTabBarProps> = {}) {
+async function mount(
+  extra: Partial<ShrinkingTabBarProps> = {},
+  tabs: string[] = TABS
+) {
   let controls: ReturnType<typeof useShrinkingTabBar> | undefined;
   let inset = 0;
   function Screen() {
@@ -30,10 +44,10 @@ async function mount(extra: Partial<ShrinkingTabBarProps> = {}) {
     state: {
       index: 0,
       key: 'tabs',
-      routes: TABS.map((name) => ({ key: name, name })),
+      routes: tabs.map((name) => ({ key: name, name })),
     },
     descriptors: Object.fromEntries(
-      TABS.map((name) => [
+      tabs.map((name) => [
         name,
         { options: { tabBarIcon: () => <Text>{name[0]}</Text> } },
       ])
@@ -142,5 +156,101 @@ describe('default sizes', () => {
     await settle();
     const minWithLabels = content + chrome + 4; // 57
     expect(scaleYs()).toContain(Number((minWithLabels / 64).toFixed(4)));
+  });
+});
+
+describe('large system font', () => {
+  const FIVE = ['Explore', 'Shortlist', 'My listings', 'Chats', 'Profile'];
+
+  // Label boxes are the views sized to the label line height.
+  function labelBoxHeights(): number[] {
+    return allNodes(screen.getByTestId('bar') as unknown as Node)
+      .map((n) =>
+        StyleSheet.flatten((n as { props?: { style?: never } }).props?.style)
+      )
+      .filter(
+        (st) =>
+          st && 'marginTop' in st && st.marginTop === DEFAULT_SIZES.labelGap
+      )
+      .map((st) => st.height as number);
+  }
+
+  it('grows the label box, the bar and the inset at font scale 1.3', async () => {
+    setWindow(346, 1.3);
+    const { inset } = await mount({}, FIVE);
+    const lineH = Math.ceil(15 * 1.3); // 20
+    expect(labelBoxHeights()).toEqual(Array(5).fill(lineH));
+    const bar = StyleSheet.flatten(screen.getByTestId('bar').props.style);
+    expect(bar.height).toBe(64 + 5);
+    expect(inset()).toBe(64 + 5 + 12);
+  });
+
+  it('caps the growth at 1.3', async () => {
+    setWindow(390, 2);
+    await mount();
+    const bar = StyleSheet.flatten(screen.getByTestId('bar').props.style);
+    expect(bar.height).toBe(69);
+  });
+
+  // Reports natural label widths the way onTextLayout does on a device,
+  // then returns the font size of each visible label.
+  async function layoutLabels(widths: Record<string, number>) {
+    for (const [title, width] of Object.entries(widths)) {
+      const copy = screen
+        .getAllByText(title, { includeHiddenElements: true })
+        .find((t) => t.props.onTextLayout);
+      await act(async () => {
+        copy!.props.onTextLayout({ nativeEvent: { lines: [{ width }] } });
+      });
+    }
+    return FIVE.map(
+      (title) =>
+        StyleSheet.flatten(
+          screen
+            .getAllByText(title, { includeHiddenElements: true })
+            .find((t) => !t.props.onTextLayout)!.props.style
+        ).fontSize as number
+    );
+  }
+
+  it('shrinks every label by the same amount in narrow slots', async () => {
+    setWindow(346, 1.3);
+    await mount({}, FIVE);
+    // 5 slots of 60.8 pt, 56.8 pt of room after side padding.
+    const sizes = await layoutLabels({
+      'Explore': 48,
+      'Shortlist': 52,
+      'My listings': 60,
+      'Chats': 36,
+      'Profile': 44,
+    });
+    const scale = Math.floor((56.8 / 60) * 100) / 100; // 0.94
+    for (const size of sizes) expect(size).toBeCloseTo(12 * scale);
+  });
+
+  it('stops shrinking at 85% and leaves the rest to "…"', async () => {
+    setWindow(346, 1.3);
+    await mount({}, FIVE);
+    const sizes = await layoutLabels({ 'My listings': 90 });
+    for (const size of sizes) expect(size).toBeCloseTo(12 * 0.85);
+  });
+
+  it('keeps full size when every label fits', async () => {
+    setWindow(346, 1.3);
+    await mount({}, FIVE);
+    const sizes = await layoutLabels({ 'My listings': 50 });
+    expect(sizes).toEqual(Array(5).fill(12));
+  });
+
+  it('changes nothing at font scale 1', async () => {
+    const { inset } = await mount();
+    expect(labelBoxHeights()).toEqual(Array(4).fill(15));
+    const bar = StyleSheet.flatten(screen.getByTestId('bar').props.style);
+    expect(bar.height).toBe(64);
+    expect(inset()).toBe(76);
+    // Wide slots measure nothing: one Text per label.
+    expect(
+      screen.getAllByText('Home', { includeHiddenElements: true })
+    ).toHaveLength(1);
   });
 });
